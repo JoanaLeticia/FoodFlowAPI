@@ -65,7 +65,6 @@ public class ParceiroAppService : IParceiroAppService
     {
         var query = _context.ParceirosApp.AsQueryable();
 
-        // Ordenação dinâmica usando a string recebida (ex: "nome desc")
         query = !string.IsNullOrWhiteSpace(sort) ? query.OrderBy(sort) : query.OrderBy(p => p.Id);
 
         var lista = await query

@@ -9,7 +9,7 @@ namespace FoodFlowApi.Controllers;
 
 [ApiController]
 [Route("api/usuariologado")]
-[Authorize(Roles = "Cliente,Admin")] // Restringe o acesso aos perfis Cliente e Admin
+[Authorize(Roles = "Cliente,Admin")]
 public class UsuarioLogadoController : ControllerBase
 {
     private readonly IUsuarioService _usuarioService;
@@ -26,10 +26,8 @@ public class UsuarioLogadoController : ControllerBase
         _logger = logger;
     }
 
-    // Método auxiliar para pegar o email (Subject) que guardámos no Token JWT
     private string ObterEmailLogado()
     {
-        // Procura no padrão traduzido do .NET ou no formato original do JWT
         var email = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
                  ?? User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
                  ?? User.FindFirst(ClaimTypes.Email)?.Value;
@@ -87,7 +85,7 @@ public class UsuarioLogadoController : ControllerBase
             _logger.LogInformation("Senha atualizada!");
             return Ok(new { Mensagem = "Senha atualizada com sucesso" });
         }
-        catch (UnauthorizedAccessException e) // Lançado pelo UsuarioService quando a senha atual não bate
+        catch (UnauthorizedAccessException e)
         {
             return Unauthorized(new { Erro = e.Message });
         }
@@ -106,12 +104,19 @@ public class UsuarioLogadoController : ControllerBase
             _logger.LogInformation("Retornando pedidos do usuário: {Login}", login);
 
             var pedidos = await _pedidoService.PedidosUsuarioLogado(login);
+
+            if (pedidos == null)
+            {
+                return Ok(new List<PedidoResponseDTO>());
+            }
+
             return Ok(pedidos);
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            _logger.LogError("Erro ao buscar pedidos ou usuário não encontrado.");
-            return NotFound(new { Erro = "Usuário não é cliente ou não foi encontrado." });
+            _logger.LogError(e, "Erro ao buscar pedidos.");
+
+            return BadRequest(new { Erro = e.Message });
         }
     }
 }

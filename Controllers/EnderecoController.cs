@@ -88,7 +88,6 @@ public class EnderecoController : ControllerBase
     [HttpGet("logradouro/{logradouro}/count")]
     public async Task<ActionResult<long>> TotalPorLogradouro(string logradouro)
     {
-        // Correção efetuada: no Java retornava a lista, agora retorna corretamente o Count
         return Ok(await _enderecoService.Count(logradouro));
     }
 
@@ -111,7 +110,6 @@ public class EnderecoController : ControllerBase
     {
         try
         {
-            // 1. Verificamos se o ID foi realmente enviado na requisição
             if (dto.IdCliente == null)
                 return BadRequest(new { Erro = "O ID do cliente é obrigatório." });
 

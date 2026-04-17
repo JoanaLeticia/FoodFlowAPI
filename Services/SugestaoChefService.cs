@@ -27,11 +27,10 @@ public class SugestaoChefService : ISugestaoChefService
         {
             var itemAlmoco = await _context.ItensCardapio.FindAsync(dto.IdItemAlmoco.Value);
             if (itemAlmoco == null) throw new Exception("Item de almoço não encontrado.");
-            
-            // Verificação de período (Convertendo a string da model para o Enum para validar)
+
             if (Enum.Parse<TipoPeriodo>(itemAlmoco.Periodo) != TipoPeriodo.ALMOCO)
                 throw new Exception("O item selecionado não é do período de almoço.");
-                
+
             sugestao.ItemAlmoco = itemAlmoco;
         }
 
@@ -39,10 +38,10 @@ public class SugestaoChefService : ISugestaoChefService
         {
             var itemJantar = await _context.ItensCardapio.FindAsync(dto.IdItemJantar.Value);
             if (itemJantar == null) throw new Exception("Item de jantar não encontrado.");
-            
+
             if (Enum.Parse<TipoPeriodo>(itemJantar.Periodo) != TipoPeriodo.JANTAR)
                 throw new Exception("O item selecionado não é do período de jantar.");
-                
+
             sugestao.ItemJantar = itemJantar;
         }
 
@@ -71,7 +70,6 @@ public class SugestaoChefService : ISugestaoChefService
             sugestao.Data = dto.Data;
         }
 
-        // Lógica para Item Almoço
         if (dto.IdItemAlmoco.HasValue)
         {
             var item = await _context.ItensCardapio.FindAsync(dto.IdItemAlmoco.Value);
@@ -81,7 +79,6 @@ public class SugestaoChefService : ISugestaoChefService
         }
         else sugestao.ItemAlmoco = null;
 
-        // Lógica para Item Jantar
         if (dto.IdItemJantar.HasValue)
         {
             var item = await _context.ItensCardapio.FindAsync(dto.IdItemJantar.Value);
@@ -111,7 +108,7 @@ public class SugestaoChefService : ISugestaoChefService
             .Include(s => s.ItemAlmoco)
             .Include(s => s.ItemJantar)
             .FirstOrDefaultAsync(s => s.Id == id);
-            
+
         return SugestaoChefResponseDTO.FromEntity(sugestao);
     }
 
@@ -121,7 +118,7 @@ public class SugestaoChefService : ISugestaoChefService
             .Include(s => s.ItemAlmoco)
             .Include(s => s.ItemJantar)
             .FirstOrDefaultAsync(s => s.Data == data);
-            
+
         return SugestaoChefResponseDTO.FromEntity(sugestao);
     }
 
@@ -135,8 +132,38 @@ public class SugestaoChefService : ISugestaoChefService
     {
         var dataLimite = DateOnly.FromDateTime(DateTime.Now).AddDays(-diasAtras);
         var antigas = _context.SugestoesChefe.Where(s => s.Data < dataLimite);
-        
+
         _context.SugestoesChefe.RemoveRange(antigas);
         await _context.SaveChangesAsync();
+    }
+
+    public async Task GerarSugestaoAleatoriaDiaria()
+    {
+        var hoje = DateOnly.FromDateTime(DateTime.Now);
+
+        if (await _context.SugestoesChefe.AnyAsync(s => s.Data == hoje)) return;
+
+        var itemAlmoco = await _context.ItensCardapio
+            .Where(i => i.Periodo == "ALMOCO")
+            .OrderBy(r => Guid.NewGuid())
+            .FirstOrDefaultAsync();
+
+        var itemJantar = await _context.ItensCardapio
+            .Where(i => i.Periodo == "JANTAR")
+            .OrderBy(r => Guid.NewGuid())
+            .FirstOrDefaultAsync();
+
+        if (itemAlmoco != null || itemJantar != null)
+        {
+            var novaSugestao = new SugestaoChefe
+            {
+                Data = hoje,
+                ItemAlmocoId = itemAlmoco?.Id,
+                ItemJantarId = itemJantar?.Id
+            };
+
+            _context.SugestoesChefe.Add(novaSugestao);
+            await _context.SaveChangesAsync();
+        }
     }
 }

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("FoodFlowAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+82afefc340ca62d4b139ae00c6d90bcc712a91c1")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d62a722e818cf2648510f2c6438cc96b9d66346b")]
 [assembly: System.Reflection.AssemblyProductAttribute("FoodFlowAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("FoodFlowAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

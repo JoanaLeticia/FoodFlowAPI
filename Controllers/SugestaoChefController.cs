@@ -84,7 +84,6 @@ public class SugestaoChefController : ControllerBase
     [HttpGet("data/{data}")]
     public async Task<ActionResult<SugestaoChefResponseDTO>> FindByData(string data)
     {
-        // Converte a string de data que vem da URL para DateOnly
         if (!DateOnly.TryParse(data, out DateOnly dataConvertida))
         {
             return BadRequest(new { Erro = "Formato de data inválido. Use o formato AAAA-MM-DD." });

@@ -48,7 +48,6 @@ public class EnderecoService : IEnderecoService
 
         if (endereco == null) throw new Exception("Endereço não encontrado");
 
-        // Lógica de troca de cliente se o ID for diferente
         if (endereco.IdCliente != dto.IdCliente)
         {
             var novoCliente = await _context.Clientes.FindAsync(dto.IdCliente);

@@ -8,8 +8,8 @@ namespace FoodFlowApi.Services;
 public class ReservaService : IReservaService
 {
     private readonly AppDbContext _context;
-    private static readonly TimeOnly HorarioInicioJantar = new(19, 0);
-    private static readonly TimeOnly HorarioFimJantar = new(22, 0);
+    private static readonly TimeOnly HorarioInicioAlmoco = new(11, 30);
+    private static readonly TimeOnly HorarioFimAlmoco = new(14, 30);
 
     public ReservaService(AppDbContext context) => _context = context;
 
@@ -40,6 +40,22 @@ public class ReservaService : IReservaService
 
         _context.Reservas.Add(reserva);
         await _context.SaveChangesAsync();
+
+        await _context.Entry(reserva)
+            .Reference(r => r.Mesa)
+            .LoadAsync();
+
+        await _context.Entry(reserva)
+            .Reference(r => r.Usuario)
+            .LoadAsync();
+
+        if (reserva.Usuario is Cliente cliente)
+        {
+            await _context.Entry(cliente)
+                .Collection(c => c.Telefones)
+                .LoadAsync();
+        }
+
         return ReservaResponseDTO.FromEntity(reserva)!;
     }
 
@@ -116,9 +132,8 @@ public class ReservaService : IReservaService
 
     private async Task<bool> VerificarConflito(long mesaId, DateTime dataHora)
     {
-        // Considera conflito se houver reserva na mesma mesa no intervalo de 2 horas
-        var inicioIntervalo = dataHora.AddHours(-2);
-        var fimIntervalo = dataHora.AddHours(2);
+        var inicioIntervalo = dataHora.AddHours(-1.5);
+        var fimIntervalo = dataHora.AddHours(1.5);
 
         return await _context.Reservas.AnyAsync(r =>
             r.MesaId == mesaId &&
@@ -129,13 +144,16 @@ public class ReservaService : IReservaService
     private async Task<List<string>> GerarHorariosDisponiveis(DateOnly data, Mesa mesa)
     {
         var disponiveis = new List<string>();
-        var horarioAtual = HorarioInicioJantar;
+        var horarioAtual = HorarioInicioAlmoco;
 
-        while (horarioAtual <= HorarioFimJantar)
+        while (horarioAtual <= HorarioFimAlmoco)
         {
             var dataHora = data.ToDateTime(horarioAtual);
-            if (!await VerificarConflito(mesa.Id, dataHora))
+
+            if (dataHora >= DateTime.Now.AddHours(24) && !await VerificarConflito(mesa.Id, dataHora))
+            {
                 disponiveis.Add(horarioAtual.ToString("HH:mm"));
+            }
 
             horarioAtual = horarioAtual.AddMinutes(15);
         }
@@ -169,12 +187,19 @@ public class ReservaService : IReservaService
         return reservas.Select(r => ReservaResponseDTO.FromEntity(r)!).ToList();
     }
 
-    // Métodos auxiliares
     private void ValidarHorarioReserva(DateTime dt)
     {
         var time = TimeOnly.FromDateTime(dt);
-        if (time < HorarioInicioJantar || time > HorarioFimJantar)
-            throw new Exception($"Reservas permitidas apenas entre {HorarioInicioJantar} e {HorarioFimJantar}");
+        if (time < HorarioInicioAlmoco || time > HorarioFimAlmoco)
+            throw new Exception($"Reservas permitidas apenas entre {HorarioInicioAlmoco} e {HorarioFimAlmoco}");
+    }
+
+    private void ValidarAntecedenciaMinima(DateTime dataReserva)
+    {
+        if (dataReserva < DateTime.Now.AddHours(24))
+        {
+            throw new Exception("As reservas devem ser feitas com no mínimo 24 horas de antecedência.");
+        }
     }
 
     private string GerarCodigoConfirmacao() => Guid.NewGuid().ToString()[..8].ToUpper();
@@ -192,12 +217,18 @@ public class ReservaService : IReservaService
         ReservaResponseDTO.FromEntity(await _context.Reservas.Include(r => r.Mesa).FirstOrDefaultAsync(r => r.CodigoConfirmacao == codigo));
 
     public async Task<List<ReservaResponseDTO>> FindByUsuarioId(long usuarioId, int page, int pageSize) =>
-        await _context.Reservas.Where(r => r.UsuarioId == usuarioId).Skip(page * pageSize).Take(pageSize)
+        await _context.Reservas
+        .Include(r => r.Mesa)
+        .Include(r => r.Usuario)
+        .Where(r => r.UsuarioId == usuarioId).Skip(page * pageSize).Take(pageSize)
             .Select(r => ReservaResponseDTO.FromEntity(r)!).ToListAsync();
 
     public async Task<List<ReservaResponseDTO>> FindReservasFuturas(long usuarioId) =>
-        await _context.Reservas.Where(r => r.UsuarioId == usuarioId && r.DataHora >= DateTime.Now)
-            .Select(r => ReservaResponseDTO.FromEntity(r)!).ToListAsync();
+    await _context.Reservas
+        .Include(r => r.Mesa)
+        .Include(r => r.Usuario)
+        .Where(r => r.UsuarioId == usuarioId && r.DataHora >= DateTime.Now)
+        .Select(r => ReservaResponseDTO.FromEntity(r)!).ToListAsync();
 
     public async Task<long> CountByUsuarioId(long usuarioId) => await _context.Reservas.CountAsync(r => r.UsuarioId == usuarioId);
 

@@ -106,7 +106,6 @@ public class ItemCardapioController : ControllerBase
         return Ok(await _itemService.CountPorPeriodo(nomePeriodo, precoMax));
     }
 
-    // Endpoint de Download de Arquivo (Download físico)
     [HttpGet("image/download/{nomeImagem}")]
     public IActionResult Download(string nomeImagem)
     {
@@ -119,7 +118,6 @@ public class ItemCardapioController : ControllerBase
         return PhysicalFile(filepath, "application/octet-stream", nomeImagem);
     }
 
-    // Endpoint de Upload de Arquivo usando IFormFile
     [HttpPatch("image/upload")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult> SalvarImagem([FromForm] long id, IFormFile imagem)
@@ -129,7 +127,6 @@ public class ItemCardapioController : ControllerBase
             if (imagem == null || imagem.Length == 0)
                 return BadRequest(new { Erro = "Arquivo de imagem inválido." });
 
-            // Lê a imagem em memória para repassar ao FileService
             using var memoryStream = new MemoryStream();
             await imagem.CopyToAsync(memoryStream);
             byte[] bytes = memoryStream.ToArray();

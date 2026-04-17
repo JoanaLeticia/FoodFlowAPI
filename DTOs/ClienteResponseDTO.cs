@@ -5,7 +5,7 @@ namespace FoodFlowApi.DTOs;
 public record ClienteResponseDTO(
     long? Id,
     string? Nome,
-    string? Login,
+    string? Email,
     List<TelefoneResponseDTO>? ListaTelefone,
     List<EnderecoResponseDTO>? ListaEndereco)
 {

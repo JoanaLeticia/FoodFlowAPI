@@ -12,7 +12,6 @@ public class ClienteService : IClienteService
 
     public ClienteService(AppDbContext context) => _context = context;
 
-    // CREATE
     public async Task<ClienteResponseDTO> Create(ClienteDTO dto)
     {
         var usuarioResponse = await Registrar(dto);
@@ -26,7 +25,6 @@ public class ClienteService : IClienteService
         return ClienteResponseDTO.FromEntity(cliente);
     }
 
-    // REGISTRAR
     public async Task<UsuarioResponseDTO> Registrar(ClienteDTO dto)
     {
         if (await _context.Clientes.AnyAsync(c => c.Email == dto.Email))
@@ -75,7 +73,6 @@ public class ClienteService : IClienteService
         return new UsuarioResponseDTO(novoCliente.Id, novoCliente.Nome, novoCliente.Email, novoCliente.Perfil);
     }
 
-    // UPDATE (Full)
     public async Task<ClienteResponseDTO> Update(ClienteDTO dto, long id)
     {
         var cliente = await _context.Clientes
@@ -89,7 +86,6 @@ public class ClienteService : IClienteService
         cliente.Email = dto.Email;
         cliente.Senha = BCrypt.Net.BCrypt.HashPassword(dto.Senha);
 
-        // Atualização de listas (Simplificada: Remove e adiciona)
         cliente.Telefones.Clear();
         cliente.Enderecos.Clear();
 
@@ -100,7 +96,6 @@ public class ClienteService : IClienteService
         return ClienteResponseDTO.FromEntity(cliente);
     }
 
-    // UPDATE PARTIAL
     public async Task UpdatePartial(ClienteUpdateDTO dto, long id)
     {
         var cliente = await _context.Clientes.Include(c => c.Telefones).FirstOrDefaultAsync(c => c.Id == id);
@@ -120,7 +115,6 @@ public class ClienteService : IClienteService
         await _context.SaveChangesAsync();
     }
 
-    // DELETE
     public async Task Delete(long id)
     {
         var cliente = await _context.Clientes.FindAsync(id);
@@ -131,19 +125,18 @@ public class ClienteService : IClienteService
         }
     }
 
-    // FIND BY ID
-    public async Task<ClienteResponseDTO?> FindById(long id)
+    public async Task<ClienteResponseDTO> FindById(long id)
     {
         var cliente = await _context.Clientes
             .Include(c => c.Telefones)
             .Include(c => c.Enderecos)
-            .ThenInclude(e => e.Municipio)
+                .ThenInclude(e => e.Municipio)
+                    .ThenInclude(m => m.Estado)
             .FirstOrDefaultAsync(c => c.Id == id);
 
         return ClienteResponseDTO.FromEntity(cliente);
     }
 
-    // FIND ALL (Paginação)
     public async Task<List<ClienteResponseDTO>> FindAll(int page, int size)
     {
         var clientes = await _context.Clientes
@@ -155,7 +148,6 @@ public class ClienteService : IClienteService
         return clientes.Select(c => ClienteResponseDTO.FromEntity(c)).ToList();
     }
 
-    // FIND BY NOME
     public async Task<List<ClienteResponseDTO>> FindByNome(string nome, int page, int size, string? sort)
     {
         var query = _context.Clientes.Where(c => c.Nome.ToLower().Contains(nome.ToLower()));
@@ -169,7 +161,6 @@ public class ClienteService : IClienteService
         return clientes.Select(c => ClienteResponseDTO.FromEntity(c)).ToList();
     }
 
-    // LOGIN
     public async Task<UsuarioResponseDTO> Login(string email, string senha)
     {
         var cliente = await _context.Clientes.FirstOrDefaultAsync(c => c.Email == email);
@@ -179,7 +170,6 @@ public class ClienteService : IClienteService
         return new UsuarioResponseDTO(cliente.Id, cliente.Nome, cliente.Email, cliente.Perfil);
     }
 
-    // FIND ENDERECOS BY EMAIL
     public async Task<List<EnderecoResponseDTO>> FindEnderecosByEmail(string email)
     {
         var cliente = await _context.Clientes

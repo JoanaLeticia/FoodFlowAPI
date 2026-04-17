@@ -151,7 +151,8 @@ SET IDENTITY_INSERT itens_cardapio OFF;
 -- ============================================
 SET IDENTITY_INSERT sugestoes_chefe ON;
 INSERT INTO sugestoes_chefe(Id, Data, item_almoco_id, item_jantar_id) VALUES
-(1, CAST(GETDATE() AS DATE), 6, 21);
+(1, CAST(GETDATE() AS DATE), 6, 21),
+(2, CAST(DATEADD(day, 1, GETDATE()) AS DATE), 8, 22);
 SET IDENTITY_INSERT sugestoes_chefe OFF;
 
 -- ============================================

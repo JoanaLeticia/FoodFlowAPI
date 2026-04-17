@@ -17,7 +17,6 @@ public class TelefoneService : ITelefoneService
 
     public async Task<TelefoneResponseDTO> Create(TelefoneDTO dto)
     {
-        // No C#, buscamos o cliente pelo ID fornecido no DTO
         var cliente = await _context.Clientes
             .Include(c => c.Telefones)
             .FirstOrDefaultAsync(c => c.Id == dto.IdCliente);
@@ -48,7 +47,6 @@ public class TelefoneService : ITelefoneService
         if (telefone == null)
             throw new ArgumentException($"Telefone com ID {id} não encontrado.");
 
-        // Lógica de troca de cliente caso o ID seja diferente
         if (telefone.IdCliente != dto.IdCliente)
         {
             var novoCliente = await _context.Clientes.FindAsync(dto.IdCliente);
@@ -86,7 +84,6 @@ public class TelefoneService : ITelefoneService
     {
         var query = _context.Telefones.AsQueryable();
 
-        // Ordenação dinâmica
         query = !string.IsNullOrWhiteSpace(sort) ? query.OrderBy(sort) : query.OrderBy(t => t.Id);
 
         var lista = await query

@@ -35,11 +35,10 @@ namespace FoodFlowApi.Data
             modelBuilder.Entity<Administrador>().ToTable("administrador");
 
             modelBuilder.Entity<Atendimento>()
-                .ToTable("atendimentos")
-                .HasDiscriminator<string>("tipo_atendimento")
-                .HasValue<AtendimentoPresencial>("PRESENCIAL")
-                .HasValue<AtendimentoDeliveryProprio>("DELIVERY_PROPRIO")
-                .HasValue<AtendimentoDeliveryAplicativo>("DELIVERY_APLICATIVO");
+            .HasDiscriminator<string>("tipo_atendimento1")
+            .HasValue<AtendimentoPresencial>("AtendimentoPresencial")
+            .HasValue<AtendimentoDeliveryProprio>("AtendimentoDelivery")
+            .HasValue<AtendimentoDeliveryAplicativo>("AtendimentoAplicativo");
 
             modelBuilder.Entity<Pedido>()
                 .HasMany(p => p.Itens)

@@ -22,10 +22,8 @@ public class RelatorioService : IRelatorioService
         var resultados = await _context.Pedidos
             .Include(p => p.Atendimento)
             .Where(p => p.DataPedido >= dataInicio && p.DataPedido <= dataFim)
-            // Se a propriedade na Model Atendimento for 'Tipo', altere aqui:
             .GroupBy(p => p.Atendimento.Tipo)
             .Select(g => new FaturamentoPorTipoAtendimentoDTO(
-                // g.Key aqui representa o valor do discriminador/tipo
                 Enum.Parse<TipoAtendimento>(g.Key.ToString()),
                 g.Sum(p => p.ValorTotal),
                 g.LongCount()

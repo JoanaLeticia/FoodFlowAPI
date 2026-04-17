@@ -8,10 +8,13 @@ public record EstadoResponseDTO(
         string Sigla
     )
 {
-    public static EstadoResponseDTO FromEntity(Estado estado) =>
-        new(
+    public static EstadoResponseDTO FromEntity(Estado estado) {
+        if (estado == null) return null;
+
+        return new(
             estado.Id,
             estado.Nome,
             estado.Sigla
         );
+    }
 }

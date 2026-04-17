@@ -26,7 +26,6 @@ public record ReservaResponseDTO(
             nome = reserva.Usuario.Nome;
             email = reserva.Usuario.Email;
             
-            // Verificação de tipo com Pattern Matching (C# 7.0+)
             if (reserva.Usuario is Cliente cliente && cliente.Telefones != null && cliente.Telefones.Any())
             {
                 telefone = cliente.Telefones.First().NumeroCompleto;

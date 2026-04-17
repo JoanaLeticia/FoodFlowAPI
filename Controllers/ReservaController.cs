@@ -24,7 +24,6 @@ public class ReservaController : ControllerBase
 
     private string ObterEmailLogado()
     {
-        // Procura no padrão traduzido do .NET ou no formato original do JWT
         var email = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
                  ?? User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
                  ?? User.FindFirst(ClaimTypes.Email)?.Value;
@@ -41,7 +40,7 @@ public class ReservaController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Cliente,Admin")] // "User" no Java foi mapeado para "Cliente"
+    [Authorize(Roles = "Cliente,Admin")]
     public async Task<ActionResult<ReservaResponseDTO>> Create([FromBody] ReservaDTO dto)
     {
         try
@@ -96,7 +95,7 @@ public class ReservaController : ControllerBase
             await _reservaService.Delete(id, login);
             return NoContent();
         }
-        catch (UnauthorizedAccessException e) // Lançado pelo Service se não for dono/admin
+        catch (UnauthorizedAccessException e)
         {
             return Forbid(e.Message);
         }

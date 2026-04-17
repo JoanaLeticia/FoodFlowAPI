@@ -26,7 +26,6 @@ public class PedidoService : IPedidoService
             Itens = new List<ItemCardapio>()
         };
 
-        // Validação e Adição de Itens
         if (dto.IdsItens == null || !dto.IdsItens.Any())
             throw new Exception("O pedido deve conter ao menos um item.");
 
@@ -41,10 +40,8 @@ public class PedidoService : IPedidoService
             pedido.Itens.Add(item);
         }
 
-        // Criação de Atendimento Polimórfico
         pedido.Atendimento = await CriarAtendimento(dto);
 
-        // Cálculo do Valor Total considerando Descontos do Chef
         var hoje = DateOnly.FromDateTime(DateTime.Now);
         var sugestaoAtiva = await _context.SugestoesChefe
             .Include(s => s.ItemAlmoco).Include(s => s.ItemJantar)
@@ -110,12 +107,30 @@ public class PedidoService : IPedidoService
 
     private async Task<PedidoResponseDTO> RecalcularEConverterParaDTO(Pedido pedido)
     {
-        // Garante que as relações estejam carregadas para o DTO
         var pedidoCompleto = await _context.Pedidos
             .Include(p => p.Cliente)
             .Include(p => p.Itens)
             .Include(p => p.Atendimento)
             .FirstOrDefaultAsync(p => p.Id == pedido.Id);
+
+        if (pedidoCompleto?.Atendimento is AtendimentoDeliveryProprio proprio)
+        {
+            await _context.Entry(proprio).Reference(a => a.EnderecoEntrega)
+                .Query()
+                .Include(e => e.Municipio)
+                    .ThenInclude(m => m.Estado)
+                .LoadAsync();
+        }
+        else if (pedidoCompleto?.Atendimento is AtendimentoDeliveryAplicativo app)
+        {
+            await _context.Entry(app).Reference(a => a.EnderecoEntrega)
+                .Query()
+                .Include(e => e.Municipio)
+                    .ThenInclude(m => m.Estado)
+                .LoadAsync();
+
+            await _context.Entry(app).Reference(a => a.Parceiro).LoadAsync();
+        }
 
         var dataOnly = DateOnly.FromDateTime(pedido.DataPedido);
         var sugestao = await _context.SugestoesChefe.FirstOrDefaultAsync(s => s.Data == dataOnly);
@@ -123,7 +138,6 @@ public class PedidoService : IPedidoService
         return PedidoResponseDTO.FromEntity(pedidoCompleto, sugestao)!;
     }
 
-    // Implementações de Busca e Contagem
     public async Task<List<PedidoResponseDTO>> FindAll(int page, int pageSize, string? sort)
     {
         var query = _context.Pedidos.AsQueryable();
@@ -139,7 +153,6 @@ public class PedidoService : IPedidoService
     {
         if (atual == StatusPedido.CANCELADO || atual == StatusPedido.CONCLUIDO)
             throw new Exception("Não é possível alterar status de pedidos finalizados.");
-        // Adicione aqui as outras regras de transição do seu Java
     }
 
     public async Task<PedidoResponseDTO?> FindById(long id) => await RecalcularEConverterParaDTO(await _context.Pedidos.FindAsync(id));
@@ -156,12 +169,121 @@ public class PedidoService : IPedidoService
         }
     }
 
-    public Task<PedidoResponseDTO> Update(PedidoDTO dto, long id) => throw new NotImplementedException();
-    public Task<List<PedidoResponseDTO>> FindByClienteId(long clienteId, int page, int pageSize) => throw new NotImplementedException();
-    public Task<List<PedidoResponseDTO>> PedidosUsuarioLogado(string email) => throw new NotImplementedException();
-    public Task<List<PedidoResponseDTO>> FindByStatus(StatusPedido status, int page, int size, string? sort) => throw new NotImplementedException();
-    public Task<long> CountByClienteId(long clienteId) => throw new NotImplementedException();
-    public Task<long> CountByStatus(StatusPedido status) => throw new NotImplementedException();
-    public Task<PedidoResponseDTO?> FindLastByUser(string email) => throw new NotImplementedException();
-    public Task<List<PedidoResponseDTO>> FindByClienteEmail(string email) => throw new NotImplementedException();
+    public async Task<PedidoResponseDTO> Update(PedidoDTO dto, long id)
+    {
+        var pedido = await _context.Pedidos
+            .Include(p => p.Itens)
+            .Include(p => p.Atendimento)
+            .FirstOrDefaultAsync(p => p.Id == id)
+            ?? throw new Exception($"Pedido com ID {id} não encontrado.");
+
+        if (pedido.Status != StatusPedido.PENDENTE)
+            throw new Exception("Apenas pedidos pendentes podem ser editados.");
+
+        pedido.Periodo = ((TipoPeriodo)dto.IdPeriodo).ToString();
+
+        if (dto.IdsItens != null && dto.IdsItens.Any())
+        {
+            pedido.Itens.Clear();
+            foreach (var idItem in dto.IdsItens)
+            {
+                var item = await _context.ItensCardapio.FindAsync(idItem)
+                    ?? throw new Exception($"Item com ID {idItem} não encontrado.");
+
+                if (item.Periodo != pedido.Periodo)
+                    throw new Exception($"O item '{item.Nome}' não pertence ao período selecionado.");
+
+                pedido.Itens.Add(item);
+            }
+        }
+
+        var hoje = DateOnly.FromDateTime(DateTime.Now);
+        var sugestaoAtiva = await _context.SugestoesChefe
+            .Include(s => s.ItemAlmoco).Include(s => s.ItemJantar)
+            .FirstOrDefaultAsync(s => s.Data == hoje);
+
+        pedido.ValorTotal = CalcularTotal(pedido, sugestaoAtiva);
+
+        _context.Pedidos.Update(pedido);
+        await _context.SaveChangesAsync();
+
+        return await RecalcularEConverterParaDTO(pedido);
+    }
+
+    public async Task<List<PedidoResponseDTO>> FindByClienteId(long clienteId, int page, int pageSize)
+    {
+        var query = _context.Pedidos
+            .Where(p => p.Cliente.Id == clienteId)
+            .OrderByDescending(p => p.DataPedido)
+            .AsQueryable();
+
+        if (pageSize > 0)
+            query = query.Skip(page * pageSize).Take(pageSize);
+
+        var pedidos = await query.ToListAsync();
+
+        var listaDTO = new List<PedidoResponseDTO>();
+        foreach (var p in pedidos) listaDTO.Add(await RecalcularEConverterParaDTO(p));
+        return listaDTO;
+    }
+
+    public async Task<List<PedidoResponseDTO>> PedidosUsuarioLogado(string email)
+    {
+        var pedidos = await _context.Pedidos
+            .Where(p => p.Cliente.Email == email)
+            .OrderByDescending(p => p.DataPedido)
+            .ToListAsync();
+
+        var listaDTO = new List<PedidoResponseDTO>();
+        foreach (var p in pedidos) listaDTO.Add(await RecalcularEConverterParaDTO(p));
+        return listaDTO;
+    }
+
+    public async Task<List<PedidoResponseDTO>> FindByStatus(StatusPedido status, int page, int size, string? sort)
+    {
+        var query = _context.Pedidos
+            .Where(p => p.Status == status)
+            .AsQueryable();
+
+        query = !string.IsNullOrWhiteSpace(sort) ? query.OrderBy(sort) : query.OrderByDescending(p => p.DataPedido);
+
+        if (size > 0)
+            query = query.Skip(page * size).Take(size);
+
+        var pedidos = await query.ToListAsync();
+
+        var listaDTO = new List<PedidoResponseDTO>();
+        foreach (var p in pedidos) listaDTO.Add(await RecalcularEConverterParaDTO(p));
+        return listaDTO;
+    }
+
+    public async Task<long> CountByClienteId(long clienteId)
+    {
+        return await _context.Pedidos.CountAsync(p => p.Cliente.Id == clienteId);
+    }
+
+    public async Task<long> CountByStatus(StatusPedido status)
+    {
+        return await _context.Pedidos.CountAsync(p => p.Status == status);
+    }
+
+    public async Task<PedidoResponseDTO?> FindLastByUser(string email)
+    {
+        var clienteExiste = await _context.Clientes.AnyAsync(c => c.Email == email);
+        if (!clienteExiste)
+            throw new Exception("Cliente não encontrado.");
+
+        var ultimoPedido = await _context.Pedidos
+            .Where(p => p.Cliente.Email == email)
+            .OrderByDescending(p => p.DataPedido)
+            .FirstOrDefaultAsync()
+            ?? throw new Exception("Nenhum pedido encontrado para este usuário.");
+
+        return await RecalcularEConverterParaDTO(ultimoPedido);
+    }
+
+    public async Task<List<PedidoResponseDTO>> FindByClienteEmail(string email)
+    {
+        return await PedidosUsuarioLogado(email);
+    }
 }

@@ -28,7 +28,6 @@ public class PedidoController : ControllerBase
 
     private string ObterEmailLogado()
     {
-        // Procura no padrão traduzido do .NET ou no formato original do JWT
         var email = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
                  ?? User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
                  ?? User.FindFirst(ClaimTypes.Email)?.Value;

@@ -27,7 +27,6 @@ public class ClienteController : ControllerBase
 
     private string ObterEmailLogado()
     {
-        // Procura no padrão traduzido do .NET ou no formato original do JWT
         var email = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
                  ?? User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
                  ?? User.FindFirst(ClaimTypes.Email)?.Value;
@@ -170,6 +169,29 @@ public class ClienteController : ControllerBase
         catch (Exception e)
         {
             return NotFound(new { Erro = e.Message });
+        }
+    }
+
+    [HttpGet("meu-perfil")]
+    [Authorize(Roles = "Cliente,Admin")]
+    public async Task<ActionResult<ClienteResponseDTO>> GetMeuPerfil()
+    {
+        try
+        {
+            string email = ObterEmailLogado();
+            var usuario = await _usuarioService.FindByEmail(email);
+            
+            if (usuario == null) return NotFound(new { Erro = "Usuário não encontrado." });
+
+            var cliente = await _clienteService.FindById(usuario.Id);
+            
+            if (cliente == null) return NotFound(new { Erro = "Cliente não encontrado." });
+
+            return Ok(cliente);
+        }
+        catch (Exception e)
+        {
+            return BadRequest(new { Erro = e.Message });
         }
     }
 }

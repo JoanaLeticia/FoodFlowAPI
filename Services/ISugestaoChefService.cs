@@ -11,4 +11,6 @@ public interface ISugestaoChefService
     Task<SugestaoChefResponseDTO?> FindByData(DateOnly data);
     Task<SugestaoChefResponseDTO?> FindSugestaoAtiva();
     Task DeletarSugestoesAntigas(int diasAtras);
+
+    Task GerarSugestaoAleatoriaDiaria();
 }

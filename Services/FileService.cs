@@ -16,7 +16,6 @@ public class FileService : IFileService
     public FileService(IWebHostEnvironment env)
     {
         _env = env;
-        // Salva na pasta wwwroot/images/itemcardapio
         _pathUpload = Path.Combine(_env.WebRootPath, "images", "itemcardapio");
         
         if (!Directory.Exists(_pathUpload))

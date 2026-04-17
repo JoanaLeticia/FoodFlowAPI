@@ -12,7 +12,7 @@ namespace FoodFlowApi.Controllers;
 public class MunicipioController : ControllerBase
 {
     private readonly IMunicipioService _municipioService;
-    private readonly AppDbContext _context; // Injetado para validação do Delete
+    private readonly AppDbContext _context;
     private readonly ILogger<MunicipioController> _logger;
 
     public MunicipioController(
@@ -125,7 +125,6 @@ public class MunicipioController : ControllerBase
             if (municipio == null)
                 return NotFound(new { Erro = "Município não encontrado." });
 
-            // Validação de Endereços vinculados utilizando o AppDbContext
             var countEnderecos = await _context.Enderecos.CountAsync(e => e.MunicipioId == id);
             if (countEnderecos > 0)
             {

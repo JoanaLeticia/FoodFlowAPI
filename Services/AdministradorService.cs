@@ -12,7 +12,6 @@ public class AdministradorService : IAdministradorService
 
     public AdministradorService(AppDbContext context) => _context = context;
 
-    // CREATE
     public async Task<AdministradorResponseDTO> Create(AdministradorDTO dto)
     {
         var novoAdmin = new Administrador
@@ -30,7 +29,6 @@ public class AdministradorService : IAdministradorService
         return AdministradorResponseDTO.FromEntity(novoAdmin);
     }
 
-    // UPDATE
     public async Task<AdministradorResponseDTO> Update(AdministradorDTO dto, long id)
     {
         var admin = await _context.Administradores.FindAsync(id);
@@ -47,7 +45,6 @@ public class AdministradorService : IAdministradorService
         return AdministradorResponseDTO.FromEntity(admin);
     }
 
-    // DELETE
     public async Task Delete(long id)
     {
         var admin = await _context.Administradores.FindAsync(id);
@@ -58,14 +55,12 @@ public class AdministradorService : IAdministradorService
         }
     }
 
-    // FIND BY ID
     public async Task<AdministradorResponseDTO?> FindById(long id)
     {
         var admin = await _context.Administradores.FindAsync(id);
         return admin != null ? AdministradorResponseDTO.FromEntity(admin) : null;
     }
 
-    // FIND ALL
     public async Task<List<AdministradorResponseDTO>> FindAll(int page, int size)
     {
         var administradores = await _context.Administradores
@@ -77,7 +72,6 @@ public class AdministradorService : IAdministradorService
         return administradores.Select(a => AdministradorResponseDTO.FromEntity(a)).ToList();
     }
 
-    // FIND BY NOME
     public async Task<List<AdministradorResponseDTO>> FindByNome(string nome, int page, int size, string? sort)
     {
         var query = _context.Administradores
@@ -92,13 +86,11 @@ public class AdministradorService : IAdministradorService
         return admins.Select(a => AdministradorResponseDTO.FromEntity(a)).ToList();
     }
 
-    // COUNT
     public async Task<long> Count() => await _context.Administradores.LongCountAsync();
 
     public async Task<long> Count(string nome) =>
         await _context.Administradores.LongCountAsync(a => a.Nome.ToLower().Contains(nome.ToLower()));
 
-    // LOGIN
     public async Task<UsuarioResponseDTO> Login(string email, string senha)
     {
         var admin = await _context.Administradores.FirstOrDefaultAsync(a => a.Email == email);

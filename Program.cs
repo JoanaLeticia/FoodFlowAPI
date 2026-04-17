@@ -4,18 +4,17 @@ using FoodFlowApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi;
+using System.Text.Json.Serialization;
+using FoodFlowApi.Workers;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Configurar Banco de Dados (Altere "DefaultConnection" no appsettings.json depois)
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// 2. Injeção de Dependências (Registrar os seus Services)
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IFileService, FileService>();
-builder.Services.AddScoped<InitialDataService>(); // Nosso Seeder
+builder.Services.AddScoped<InitialDataService>();
 
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<IAdministradorService, AdministradorService>();
@@ -32,8 +31,9 @@ builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddScoped<IReservaService, ReservaService>();
 builder.Services.AddScoped<IParceiroAppService, ParceiroAppService>();
 builder.Services.AddScoped<IRelatorioService, RelatorioService>();
+builder.Services.AddHostedService<SugestaoAutomaticaWorker>();
 
-var jwtKey = builder.Configuration["Jwt:Key"] ?? "chave-super-secreta-de-desenvolvimento-aqui";
+var jwtKey = builder.Configuration["Jwt:Key"] ?? "Cd3jGtxq+J/l9QlBXM9wgXDYiBWCir6QhQjZ3lS2rlk=";
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -61,13 +61,18 @@ builder.Services.AddCors(options =>
         });
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo { Title = "FoodFlow API", Version = "v1" });
-    
+
     c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.OpenApiSecurityScheme
     {
         Description = "Insira o token JWT desta forma: Bearer {seu token}",
@@ -110,7 +115,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Habilita servir as imagens do ItemCardapio na pasta wwwroot
 app.UseStaticFiles();
 
 app.UseCors("PermitirTudo");

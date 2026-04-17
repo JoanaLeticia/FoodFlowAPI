@@ -80,7 +80,6 @@ public class EstadoService : IEstadoService
         var query = _context.Estados
             .Where(e => e.Nome.ToLower().Contains(nome.ToLower()));
 
-        // Ordenação dinâmica usando System.Linq.Dynamic.Core
         if (!string.IsNullOrWhiteSpace(sort))
             query = query.OrderBy(sort);
         else

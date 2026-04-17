@@ -15,7 +15,6 @@ public class PaginacaoResponse<T>
         TamanhoPagina = tamanhoPagina;
         TotalRegistros = totalRegistros;
         
-        // Calcula o total de páginas
         TotalPaginas = tamanhoPagina > 0
             ? (int)Math.Ceiling(totalRegistros / (double)tamanhoPagina)
             : 0;
