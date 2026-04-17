@@ -162,3 +162,4 @@ C:\Users\Cliente\Desktop\personal\FACULDADE\TOPICOS III\foodflow\FoodFlowAPI\obj
 C:\Users\Cliente\Desktop\personal\FACULDADE\TOPICOS III\foodflow\FoodFlowAPI\obj\Debug\net10.0\FoodFlowAPI.genruntimeconfig.cache
 C:\Users\Cliente\Desktop\personal\FACULDADE\TOPICOS III\foodflow\FoodFlowAPI\obj\Debug\net10.0\ref\FoodFlowAPI.dll
 C:\Users\Cliente\Desktop\personal\FACULDADE\TOPICOS III\foodflow\FoodFlowAPI\bin\Debug\net10.0\FoodFlowAPI.staticwebassets.runtime.json
+C:\Users\Cliente\Desktop\personal\FACULDADE\TOPICOS III\foodflow\FoodFlowAPI\obj\Debug\net10.0\FoodFlowAPI.sourcelink.json
