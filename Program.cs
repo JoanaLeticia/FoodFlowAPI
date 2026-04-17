@@ -33,7 +33,7 @@ builder.Services.AddScoped<IParceiroAppService, ParceiroAppService>();
 builder.Services.AddScoped<IRelatorioService, RelatorioService>();
 builder.Services.AddHostedService<SugestaoAutomaticaWorker>();
 
-var jwtKey = builder.Configuration["Jwt:Key"] ?? "Cd3jGtxq+J/l9QlBXM9wgXDYiBWCir6QhQjZ3lS2rlk=";
+var jwtKey = builder.Configuration["Jwt:Key"] ?? "chave-super-secreta-de-desenvolvimento-aqui";
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
